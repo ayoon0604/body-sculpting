@@ -243,11 +243,12 @@ const TABS={today:'today',routine:'routine',library:'library',calendar:'calendar
 const ICON={today:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',routine:'<svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg>',library:'<svg viewBox="0 0 24 24"><path d="M5 4.5h5v15H5zM10 4.5h4v15h-4zM14.5 5.2l4.3-1 3.2 14.6-4.3 1z"/></svg>',calendar:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>'};
 function render(){$('#tabs').innerHTML='<div class="in">'+Object.keys(TABS).map(k=>`<button data-tab="${k}" ${VIEW.tab===k?'aria-current="page"':''}>${ICON[k]}<span>${k}</span></button>`).join('')+'</div>';
   $('#view').innerHTML=VIEW.tab==='today'?vToday():VIEW.tab==='routine'?vRoutine():VIEW.tab==='library'?vLib():vCal();hydrate($('#view'))}
-function sheet(h){const s=$('#sheet');s.innerHTML=h;s.classList.add('on');s.scrollTop=0;s.setAttribute('aria-hidden','false');hydrate(s)}
-function closeSheet(){const s=$('#sheet');s.classList.remove('on');s.setAttribute('aria-hidden','true')}
+let SHEET=null,DLG=null;
+function sheet(h){const s=$('#sheet');const was=SHEET.open;s.innerHTML=h;if(!was)s.scrollTop=0;hydrate(s);if(!was)SHEET.show()}
+function closeSheet(){if(SHEET.open)SHEET.hide()}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2200)}
-function dlg(h){const d=$('#dlg');d.innerHTML=`<div class="in">${h}</div>`;d.classList.add('on')}
-function closeDlg(){$('#dlg').classList.remove('on')}
+function dlg(h){const d=$('#dlg');const was=DLG.open;d.innerHTML=`<div class="in"><div class="grab" aria-hidden="true"></div>${h}</div>`;DLG.show();if(was){const p=d.querySelector('.in');p.style.transform='none'}}
+function closeDlg(){if(DLG.open)DLG.hide()}
 function refreshSheetEditor(){const s=$('#sheet');if(s.classList.contains('on')&&s.dataset.edit){const y=s.scrollTop;editor(s.dataset.edit);s.scrollTop=y}}
 
 // ───────── events ─────────
@@ -257,7 +258,7 @@ document.addEventListener('click',async e=>{
   if(d.day){VIEW.day=d.day;render();return}
   if(d.open){$('#sheet').dataset.edit='';detail(d.open);return}
   if(d.close!==undefined){closeSheet();render();return}
-  if(d.chk){const [u,i]=d.chk.split('|');const c=dayChk(todayKey(),VIEW.day,true);c.it[u]=c.it[u]||[];c.it[u][+i]=!c.it[u][+i];c.u=Date.now();save();
+  if(d.chk){const [u,i]=d.chk.split('|');const c=dayChk(todayKey(),VIEW.day,true);c.it[u]=c.it[u]||[];c.it[u][+i]=!c.it[u][+i];c.u=Date.now();save();try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}
     const on=c.it[u][+i];document.querySelectorAll(`[data-chk="${d.chk}"]`).forEach(x=>{x.classList.toggle('d',on);x.setAttribute('aria-pressed',on);const bx=x.querySelector('.box')||x;bx.textContent=on?'✓':'';x.closest('.cx')?.classList.toggle('d',on)});return}
   if(d.core){const c=dayChk(todayKey(),VIEW.day,true);c.core=c.core||[];const ix=c.core.indexOf(d.core);if(ix>=0)c.core.splice(ix,1);else c.core.push(d.core);c.u=Date.now();save();render();return}
   if(d.cdone){const c=dayChk(todayKey(),VIEW.day,true);c.cd[d.cdone]=!c.cd[d.cdone];c.u=Date.now();save();const on=c.cd[d.cdone];b.classList.toggle('d',on);b.textContent=on?'✓':'';b.closest('.cx').classList.toggle('d',on);return}
@@ -288,7 +289,7 @@ document.addEventListener('click',async e=>{
     save();closeDlg();refreshSheetEditor();toast(ii==='add'||bi==='act'?'추가했어요':'교체했어요');return}
   if(d.dclose!==undefined){closeDlg();return}
   const a=d.act;
-  if(a==='motgo'){S.mot.seen=todayKey();save();$('#mot').classList.remove('on');return}
+  if(a==='motgo'){S.mot.seen=todayKey();save();const m=$('#mot');if(RM()){m.classList.remove('on');return}m.classList.add('out');setTimeout(()=>m.classList.remove('on','out'),420);return}
   if(a==='qnext'){VIEW.qoff=(VIEW.qoff||0)+1;const q=document.querySelector('#mot blockquote');if(q)q.textContent=quoteToday();return}
   if(a==='motedit'){$('#mot').classList.remove('on');motEditor();return}
   if(a==='motpreview'){closeSheet();showMotivation(true);return}
@@ -334,5 +335,8 @@ async function importBackup(file){try{const o=JSON.parse(await file.text());if(o
   save();for(const k in URLS)dropURL(k);render();toast('백업을 불러왔어요')}catch(e){toast('백업 파일 형식이 맞지 않아요')}}
 
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS[h]&&h!==VIEW.tab){VIEW.tab=h;render()}});
+SHEET=makeSurface($('#sheet'),{panel:false});DLG=makeSurface($('#dlg'),{panel:true});
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
+makePager(()=>VIEW.tab==='calendar'?document.querySelector('.cal'):null,{onPage(dir){const [y,m]=VIEW.ym;const n=new Date(y,m+dir,1);VIEW.ym=[n.getFullYear(),n.getMonth()];render()}});
 (function(){const h=location.hash.slice(1);if(TABS[h])VIEW.tab=h;render();showMotivation(false)})();
 window.__bsh={get S(){return S},iget,ikeys};

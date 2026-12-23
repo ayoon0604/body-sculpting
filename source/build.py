@@ -1,7 +1,7 @@
 import base64,json,os
 src='src/'
 js=["const esc=s=>String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));"]
-for f in ['fig.js','ex_lower.js','ex_upper.js','ex_core.js','ex_new.js','strength.js','content.js','app.js']: js.append(open(src+f).read())
+for f in ['fig.js','ex_lower.js','ex_upper.js','ex_core.js','ex_new.js','strength.js','content.js','motion.js','app.js']: js.append(open(src+f).read())
 icon=base64.b64encode(open(src+'icon180.png','rb').read()).decode()
 css=open(src+'style.css').read()
 html=f'''<!DOCTYPE html>
