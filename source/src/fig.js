@@ -117,14 +117,14 @@ function bodyBase(cx){
   <line x1="${X(31)}" y1="40" x2="${X(28)}" y2="82" stroke-width="11"/><line x1="${X(28)}" y1="84" x2="${X(26)}" y2="120" stroke-width="9"/>
   <line x1="${X(89)}" y1="40" x2="${X(92)}" y2="82" stroke-width="11"/><line x1="${X(92)}" y1="84" x2="${X(94)}" y2="120" stroke-width="9"/>
   <line x1="${X(48)}" y1="120" x2="${X(47)}" y2="172" stroke-width="19"/><line x1="${X(47)}" y1="174" x2="${X(46)}" y2="218" stroke-width="12"/>
-  <line x1="${X(72)}" y1="120" x2="${X(73)}" y2="172" stroke-width="19"/><line x1="${X(73)}" y1="174" x2="${X(74)}" y2="218" stroke-width="12"/></g>`;
+  <line x1="${X(72)}" y1="120" x2="${X(73)}" y2="172" stroke-width="19"/><line x1="${X(73)}" y1="174" x2="${X(74)}" y2="218" stroke-width="12"/></g><g class="anat"><path d="M${X(60)},40 V118 M${X(40)},60 Q${X(60)},66 ${X(80)},60 M${X(46)},84 H${X(74)} M${X(47)},98 H${X(73)} M${X(48)},176 Q${X(47)},174 ${X(46)},176 M${X(72)},176 Q${X(73)},174 ${X(74)},176"/></g>`;
 }
 function muscleSVG(ex,small){
   const ell=(k,cls)=>(MREG[k]||[]).map(e=>`<ellipse cx="${e[0]}" cy="${e[1]}" rx="${e[2]}" ry="${e[3]}" class="${cls}"/>`).join('');
   let s=bodyBase(60)+bodyBase(180);
   s+=(ex.sm||[]).map(k=>ell(k,'m2')).join('');
-  s+=(ex.pm||[]).map(k=>ell(k,'m1')).join('');
+  s+='<g filter="url(#mglow)">'+(ex.pm||[]).map(k=>ell(k,'m1')).join('')+'</g>';
   s+=(ex.tm||[]).map(k=>ell(k,'m3')).join('');
   const lab=small?'':`<text x="60" y="232" class="ml">앞</text><text x="180" y="232" class="ml">뒤</text>`;
-  return `<svg viewBox="0 0 240 ${small?224:238}" class="mmap" role="img" aria-label="muscle map">${s}${lab}</svg>`;
+  return `<svg viewBox="0 0 240 ${small?224:238}" class="mmap" role="img" aria-label="muscle map"><defs><filter id="mglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${s}${lab}</svg>`;
 }

@@ -8,10 +8,10 @@ html=f'''<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>body sculpting</title>
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="body">
-<meta name="theme-color" content="#121110">
+<meta name="theme-color" content="#08080a">
 <link rel="apple-touch-icon" href="data:image/png;base64,{icon}">
 <link rel="icon" href="data:image/png;base64,{icon}">
 <link rel="manifest" href="manifest.json">
@@ -30,8 +30,8 @@ try{{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='
 </script></body></html>'''
 os.makedirs('dist',exist_ok=True)
 open('dist/index.html','w').write(html)
-open('dist/manifest.json','w').write(json.dumps({"name":"body sculpting handbook","short_name":"body","start_url":"./","display":"standalone","background_color":"#121110","theme_color":"#121110","icons":[{"src":"icon512.png","sizes":"512x512","type":"image/png"},{"src":"icon180.png","sizes":"180x180","type":"image/png"}]},ensure_ascii=False,indent=1))
-ekf=sorted(os.listdir('ek'));open('dist/sw.js','w').write('const EK='+json.dumps(['ek/'+f for f in ekf if f.endswith('.png')])+';'+"""const C='bsh-v4';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','icon180.png','icon512.png'].concat(EK))));self.skipWaiting()});
+open('dist/manifest.json','w').write(json.dumps({"name":"body sculpting handbook","short_name":"body","start_url":"./","display":"standalone","background_color":"#08080a","theme_color":"#08080a","icons":[{"src":"icon512.png","sizes":"512x512","type":"image/png"},{"src":"icon180.png","sizes":"180x180","type":"image/png"}]},ensure_ascii=False,indent=1))
+ekf=sorted(os.listdir('ek'));open('dist/sw.js','w').write('const EK='+json.dumps(['ek/'+f for f in ekf if f.endswith('.png')])+';'+"""const C='bsh-v5';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','icon180.png','icon512.png'].concat(EK))));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request)))});""")
 import shutil

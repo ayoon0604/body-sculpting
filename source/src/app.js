@@ -15,6 +15,9 @@ function withUids(R){for(const k in R)for(const b of R[k].blocks)for(const it of
 function blankState(){return {v:4,routine:withUids(clone(ROUTINE_V3)),chk:{},att:{},mot:{photos:[],quotes:QUOTES_DEFAULT.slice(),seen:''},eq:{},res:{}}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||S.v!==4)S=blankState();
+S.ui=S.ui||{accent:'lime',theme:'dark'};
+function applyUI(){const r=document.documentElement;r.dataset.accent=S.ui.accent;r.dataset.theme=S.ui.theme;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=S.ui.theme==='light'?'#e6eaf0':'#08080a'}
+applyUI();
 for(const k of DKEYS)if(!S.routine[k])S.routine[k]=withUids(clone({[k]:ROUTINE_V3[k]}))[k];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장 공간이 부족해요 — 백업 후 오래된 사진을 정리해 주세요')}}
 
@@ -82,12 +85,15 @@ function motEditor(){
 // ───────── today ─────────
 function vToday(){
   const now=new Date(),D=R()[VIEW.day],isToday=VIEW.day===wdKey(now),c=dayChk(todayKey(),VIEW.day,false);
-  let h=`<div class="topr"><span class="mu sm">${now.getMonth()+1}월 ${now.getDate()}일</span><span class="sp"></span><button class="mlink" data-act="motopen">motivation</button></div><div class="days">${DKEYS.map(k=>`<button data-day="${k}" class="${k===VIEW.day?'on':''} ${k===wdKey(now)?'td':''}">${DNAME[k]}</button>`).join('')}</div>`;
-  // 1 · focus
-  h+=`<section class="focus"><div class="eyebrow">${DFULL[VIEW.day]}${D.flow.length?' · '+D.flow.join(' → '):''}</div><h1>${esc(D.t)}</h1><div class="kor">${esc(D.k)}</div>`;
-  if(D.rest){h+=`<p class="lead">${esc(D.why)}</p></section><div class="quiet">가벼운 산책은 선택이에요. 해야 할 것은 없어요.</div>`;return h}
-  h+=`<div class="fmap"><div class="mapw">${mapSVG(D.pm,D.sm)}</div><div class="leg">${D.pm.length?`<div><i class="lg1"></i>주로<br><b>${D.pm.map(k=>MNAME[k]).join('<br>')}</b></div>`:''}${D.sm.length?`<div><i class="lg2"></i>함께<br><span>${D.sm.map(k=>MNAME[k]).join('<br>')}</span></div>`:''}</div></div>
-   <p class="lead">${esc(D.why)}</p><ol class="order">${orderList(D).map(o=>`<li><span class="floor">${o.f}</span>${esc(o.n)}</li>`).join('')}</ol></section>`;
+  const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));
+  let h=`<div class="topr"><div><div class="mu sm">${DFULL[wdKey(now)]} · ${now.getMonth()+1}월 ${now.getDate()}일</div><div class="hello">오늘의 운동</div></div><span class="sp"></span><button class="cbtn" data-act="motopen" aria-label="motivation 보기"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.3 5.2 5.7.5-4.3 3.8 1.3 5.6L12 15.7l-5 2.9 1.3-5.6L4 9.2l5.7-.5z"/></svg></button></div>`;
+  h+=`<div class="days">${DKEYS.map((k,i)=>{const dd=new Date(mon);dd.setDate(mon.getDate()+i);return `<button data-day="${k}" class="${k===VIEW.day?'on':''} ${k===wdKey(now)?'td':''}" aria-label="${DNAME[k]}요일"><span>${DFULL[k].slice(0,3)}</span><b>${dd.getDate()}</b></button>`}).join('')}</div>`;
+  const ph=S.mot.photos[0];
+  const nEx=D.blocks.reduce((a,b)=>a+(b.items||[]).filter(i=>isStrength(i.id)).length,0),nSets=D.blocks.reduce((a,b)=>a+(b.items||[]).filter(i=>isStrength(i.id)).reduce((x,i)=>x+i.sets.length,0),0);
+  h+=`<section class="hero">${ph?`<span class="ph hbg"><img data-k="${ph.k}" alt=""></span>`:'<span class="hbg grad"></span>'}<span class="hshade"></span><div class="hin"><div class="hchips">${D.flow.length?`<span class="chip g">${D.flow.join(' → ')}</span>`:''}<span class="chip g">${DFULL[VIEW.day]}</span></div><h1>${esc(D.t)}</h1><div class="hk">${esc(D.k)}</div>${D.rest?'':`<div class="hchips"><span class="chip g">${nEx} exercises</span><span class="chip g">${nSets} sets</span></div>`}</div></section>`;
+  if(D.rest){h+=`<p class="lead">${esc(D.why)}</p><div class="quiet">가벼운 산책은 선택이에요. 해야 할 것은 없어요.</div>`;return h}
+  h+=`<section class="card mcard"><div class="mapw">${mapSVG(D.pm,D.sm)}</div><div class="mchips"><div class="mu sm">target muscles</div>${D.pm.map(k=>`<span class="mchip on"><i>✓</i>${MNAME[k]}</span>`).join('')}${D.sm.map(k=>`<span class="mchip"><i>✓</i>${MNAME[k]}</span>`).join('')}</div></section>
+   <p class="lead">${esc(D.why)}</p><section class="card order"><div class="ch"><b>exercise order</b></div><ol>${orderList(D).map(o=>`<li><span class="floor">${o.f}</span>${esc(o.n)}</li>`).join('')}</ol></section>`;
   // 2 · check-in
   if(isToday){const a=S.att[todayKey()];h+=`<section class="blk"><div class="bh"><h3>check-in</h3><span class="mu sm">선택</span></div>${a?`<button class="chkin has" data-cal="${todayKey()}"><span class="ph"><img data-k="${a.k}_t" alt=""></span><span><b>${a.t}</b> 도착<br><span class="mu sm">캘린더에 저장됐어요</span></span></button>`:`<label class="chkin"><input type="file" accept="image/*" data-checkin hidden><span class="plus">+</span><span>도착 사진 남기기<br><span class="mu sm">사진이 오늘 캘린더에 들어가요</span></span></label>`}</section>`}
   // 3 · warm-up
@@ -105,8 +111,11 @@ function vToday(){
 }
 function orderList(D){const o=[];for(const b of D.blocks){if(b.core){o.push({f:b.f,n:'core '+b.core+' (선택)'});continue}const st=b.items.filter(i=>isStrength(i.id));if(st.length)st.forEach(i=>o.push({f:i.f||b.f,n:EX[i.id].n}));else o.push({f:b.f,n:b.t+(b.opt||b.pick?' (선택)':'')})}return o}
 function actCard(id){const e=EX[id];return `<button class="act" data-open="${id}"><span class="aimg">${figSVG(e,0)}</span><b>${esc(e.n)}</b><span class="kor">${esc(e.k)}</span><span class="ad">${esc(e.d||e.st[1])}</span><span class="af">${esc(e.feel)}</span><span class="aq">${esc(e.cue)}</span></button>`}
-function setRows(it,c){const st=(c&&c.it[it.u])||[];return it.sets.map((s,i)=>{const d=!!st[i];const lab=s.k==='one'?esc(s.r):`<b>set ${i+1}</b> · ${SET_LABEL[s.k]} · ${esc(s.r)}회${s.o?' <em>선택</em>':''}<span class="rl">${esc(resLabel(it.id,s.k))}</span>`;
-  return `<button class="srow ${d?'d':''} ${s.k}" data-chk="${it.u}|${i}" aria-pressed="${d}"><span class="box">${d?'✓':''}</span><span class="sl">${lab}</span></button>`}).join('')}
+function setRows(it,c){const st=(c&&c.it[it.u])||[];let n=0;
+  const pills=it.sets.map((s,i)=>{const d=!!st[i];const lab=s.k==='one'?'완료':s.k==='light'?'light':'set '+(++n);
+    return `<button class="spill ${d?'d':''} ${s.k}" data-chk="${it.u}|${i}" aria-pressed="${d}" aria-label="${lab} ${esc(s.r)}"><span class="sk">${lab}${s.o?' · 선택':''}</span><b>${esc(s.r)}${s.k==='one'||/초|분|걸음|side|바퀴/.test(s.r)?'':'회'}</b><i class="ok">✓</i></button>`}).join('');
+  const kinds=[...new Set(it.sets.map(s=>s.k))].filter(k=>k!=='one');
+  return `<div class="spills">${pills}</div>${kinds.length&&isStrength(it.id)?`<div class="rlab">${kinds.map(k=>`<span><b>${k==='light'?'light':'working'}</b> ${esc(resLabel(it.id,k))}</span>`).join('')}</div>`:''}`}
 function strengthRow(it,c){const e=EX[it.id];
   return `<div class="sx"><button class="sxh" data-open="${it.id}"><span class="sthumb">${exImgThumb(it.id)}</span><span class="ii"><span class="nm">${esc(e.n)}</span><span class="kor">${esc(e.k)}${it.f?` · <span class="floor sm">${it.f}</span>`:''}</span><span class="tgt">${e.pm.map(k=>MNAME[k]).join(' · ')}</span></span><span class="more">›</span></button>
    <div class="sets">${setRows(it,c)}</div><div class="cuebar">${brChip(e)}<div class="cue1">${esc(e.cue)}</div><div class="rest">${REST_TXT}</div></div></div>`}
@@ -143,7 +152,7 @@ function strengthDetail(id){const e=EX[id],s=SX[id],it=todayItemFor(id),c=dayChk
    <div class="eyebrow">${esc((it&&it.f)||e.f)} · ${esc(e.eq)}</div><h1>${esc(e.n)}</h1><div class="kor">${esc(e.k)}</div>
    ${mediaStrip(id)}
    <div class="target">${muscleLine(e.pm,e.sm)}</div>
-   ${it?`<div class="sets">${inToday?setRows(it,c):it.sets.map((x,i)=>`<div class="srow ro ${x.k}"><span class="box"></span><span class="sl">${x.k==='one'?esc(x.r):`<b>set ${i+1}</b> · ${SET_LABEL[x.k]} · ${esc(x.r)}회${x.o?' <em>선택</em>':''}<span class="rl">${esc(resLabel(id,x.k))}</span>`}</span></div>`).join('')}</div>${inToday?'':'<p class="sm mu">다른 요일 운동이라 체크는 그 요일 화면에서 해요.</p>'}`:''}
+   ${it?`<div class="sets ${inToday?'':'ro'}">${setRows(it,inToday?c:null)}</div>${inToday?'':'<p class="sm mu">다른 요일 운동이라 체크는 그 요일 화면에서 해요.</p>'}`:''}
    <p class="rest">${REST_TXT}</p>
    <div class="cuebar big">${brChip(e,'big')}</div><div class="remember">${esc(e.cue)}</div>`;
   // where should I feel it
@@ -180,7 +189,9 @@ function tsRender(id,k){const out=$('#tsout');if(!out)return;const t=tsFor(id)[k
 }
 
 // ───────── routine (editor) ─────────
+const ACCENTS=[['lime','lime'],['pastel','pastel'],['sage','sage'],['ivory','ivory'],['orange','orange']];
 function vRoutine(){let h=`<h1 class="ttl">routine</h1><p class="mu">요일을 눌러 운동을 추가·삭제·교체·순서 변경하고 세트를 편집해요. 바로 저장돼요.</p>`;
+  h+=`<section class="card appear"><div class="ch"><b>appearance</b></div><div class="seg2" role="group" aria-label="테마">${[['dark','dark'],['light','frost']].map(([k,t])=>`<button data-theme="${k}" aria-pressed="${S.ui.theme===k}">${t}</button>`).join('')}</div><div class="swatches" role="group" aria-label="포인트 색">${ACCENTS.map(([k,t])=>`<button class="sw sw-${k}" data-accent="${k}" aria-pressed="${S.ui.accent===k}" aria-label="${t}"><i></i><span>${t}</span></button>`).join('')}</div></section>`;
   h+=`<p class="sm mu" style="margin-top:-4px">⇅ 를 누르면 그 요일의 루틴을 다른 요일과 바꿔요.</p>`;
   for(const k of DKEYS){const D=R()[k];h+=`<div class="dayr"><button class="day" data-edit="${k}"><span class="dn">${DNAME[k]}</span><span class="ii"><span class="nm">${esc(D.t)}</span><span class="sub">${D.rest?'휴식':orderList(D).map(o=>o.n).join(' · ')}</span>${D.flow.length?`<span class="sub">${D.flow.join(' → ')}</span>`:''}</span><span class="more">›</span></button><button class="ib swap" data-swap="${k}" aria-label="${DNAME[k]}요일 루틴 다른 요일과 바꾸기">⇅</button></div>`}
   h+=`<button class="btn sm" data-act="orderreset" style="margin-top:6px">요일 배치를 기본으로</button>`;
@@ -259,7 +270,7 @@ document.addEventListener('click',async e=>{
   if(d.open){$('#sheet').dataset.edit='';detail(d.open);return}
   if(d.close!==undefined){closeSheet();render();return}
   if(d.chk){const [u,i]=d.chk.split('|');const c=dayChk(todayKey(),VIEW.day,true);c.it[u]=c.it[u]||[];c.it[u][+i]=!c.it[u][+i];c.u=Date.now();save();try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}
-    const on=c.it[u][+i];document.querySelectorAll(`[data-chk="${d.chk}"]`).forEach(x=>{x.classList.toggle('d',on);x.setAttribute('aria-pressed',on);const bx=x.querySelector('.box')||x;bx.textContent=on?'✓':'';x.closest('.cx')?.classList.toggle('d',on)});return}
+    const on=c.it[u][+i];document.querySelectorAll(`[data-chk="${d.chk}"]`).forEach(x=>{x.classList.toggle('d',on);x.setAttribute('aria-pressed',on);if(x.classList.contains('cbx'))x.textContent=on?'✓':'';x.closest('.cx')?.classList.toggle('d',on)});return}
   if(d.core){const c=dayChk(todayKey(),VIEW.day,true);c.core=c.core||[];const ix=c.core.indexOf(d.core);if(ix>=0)c.core.splice(ix,1);else c.core.push(d.core);c.u=Date.now();save();render();return}
   if(d.cdone){const c=dayChk(todayKey(),VIEW.day,true);c.cd[d.cdone]=!c.cd[d.cdone];c.u=Date.now();save();const on=c.cd[d.cdone];b.classList.toggle('d',on);b.textContent=on?'✓':'';b.closest('.cx').classList.toggle('d',on);return}
   if(d.ts){const [id,k]=d.ts.split('|');tsRender(id,k);return}
@@ -271,6 +282,8 @@ document.addEventListener('click',async e=>{
     moveAtt(k,nk,t);return}
   if(d.calmove){const [k,nk,t]=d.calmove.split('|');closeDlg();const old=S.att[nk];if(old){await idel(old.k);dropURL(old.k)}moveAtt(k,nk,t);return}
   if(d.edit){$('#sheet').dataset.edit=d.edit;editor(d.edit);return}
+  if(d.theme){S.ui.theme=d.theme;save();applyUI();render();return}
+  if(d.accent){S.ui.accent=d.accent;save();applyUI();render();return}
   if(d.swap){const k=d.swap;dlg(`<div class="row"><h3 style="margin:0">${DNAME[k]}요일 · ${esc(R()[k].t)}</h3><span class="sp"></span><button class="x" data-dclose>✕</button></div><p class="mu sm">어느 요일과 바꿀까요? 두 요일의 루틴이 서로 자리를 바꿔요.</p>${DKEYS.filter(x=>x!==k).map(x=>`<button class="pi" data-swapto="${k}|${x}"><span class="dn" style="font:500 20px var(--serif);width:30px;color:var(--sage)">${DNAME[x]}</span><span class="ii"><span class="nm">${esc(R()[x].t)}</span><span class="sub">${esc(R()[x].k)}</span></span></button>`).join('')}`);return}
   if(d.swapto){const [a1,b1]=d.swapto.split('|');const t=S.routine[a1];S.routine[a1]=S.routine[b1];S.routine[b1]=t;save();closeDlg();render();toast(`${DNAME[a1]} ↔ ${DNAME[b1]} 바꿨어요`);return}
   if(d.reset){dlg(`<h3>${DFULL[d.reset]} 루틴을 기본값으로 되돌릴까요?</h3><p class="mu">이 요일에서 바꾼 운동과 세트가 V3 기본 루틴으로 돌아가요.</p><div class="row"><button class="btn" data-dclose>취소</button><button class="btn pri" data-reset2="${d.reset}">되돌리기</button></div>`);return}
