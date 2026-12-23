@@ -78,6 +78,7 @@ img.ek{filter:var(--ekf);width:100%;height:100%;object-fit:contain}
 .hello{font-size:26px;font-weight:700;letter-spacing:-.024em;line-height:1.15}
 .topr .mu{text-transform:capitalize}
 .cbtn{width:48px;height:48px;border-radius:99px;background:var(--sf2);border:1px solid var(--li);display:grid;place-items:center;flex:none}
+.cbtn.wide{width:auto;padding:0 16px 0 13px;gap:7px;display:flex;align-items:center;font-size:14px;font-weight:650}
 .cbtn svg{width:22px;height:22px;fill:none;stroke:var(--ac);stroke-width:1.6;stroke-linejoin:round}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:16px 0 16px}
 .days button{height:70px;border-radius:99px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--sf);border:1px solid var(--li);font-size:12px;color:var(--mu);text-align:center;text-transform:capitalize}
@@ -210,6 +211,7 @@ details.acc p,details.acc ul{font-size:15px;margin:0 0 14px}details.acc ul{paddi
 .fig1 svg{width:100%;height:auto;display:block;background:var(--sf);border-radius:var(--r);margin-top:14px}
 
 /* routine */
+.seg2{display:flex;background:var(--sf2);border-radius:99px;padding:4px;margin-bottom:8px}
 .appear .seg2{display:flex;background:var(--sf2);border-radius:99px;padding:4px;margin-bottom:12px}
 .seg2 button{flex:1;height:40px;border-radius:99px;font-size:14px;font-weight:600;color:var(--mu);text-align:center}
 .seg2 button[aria-pressed=true]{background:var(--sf3);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.2)}
