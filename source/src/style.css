@@ -168,6 +168,7 @@ details.acc p,details.acc ul{font-size:15px;margin:0 0 12px}details.acc ul{paddi
 .hero svg{width:100%;height:auto;display:block;background:var(--sf);border-radius:var(--r);margin-top:14px}
 
 /* routine */
+.dayr{display:flex;align-items:stretch;gap:6px;margin:8px 0}.dayr .day{margin:0;flex:1}.ib.swap{height:auto;width:48px;border-radius:var(--r);font-size:20px;color:var(--sage)}
 .day{display:flex;align-items:center;gap:14px;width:100%;background:var(--sf);border-radius:var(--r);padding:12px 14px;margin:8px 0}
 .day .dn{font:500 22px var(--serif);width:30px;color:var(--sage)}
 .ed{background:var(--sf);border-radius:16px;padding:10px 12px;margin:8px 0}

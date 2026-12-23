@@ -181,7 +181,9 @@ function tsRender(id,k){const out=$('#tsout');if(!out)return;const t=tsFor(id)[k
 
 // ───────── routine (editor) ─────────
 function vRoutine(){let h=`<h1 class="ttl">routine</h1><p class="mu">요일을 눌러 운동을 추가·삭제·교체·순서 변경하고 세트를 편집해요. 바로 저장돼요.</p>`;
-  for(const k of DKEYS){const D=R()[k];h+=`<button class="day" data-edit="${k}"><span class="dn">${DNAME[k]}</span><span class="ii"><span class="nm">${esc(D.t)}</span><span class="sub">${D.rest?'휴식':orderList(D).map(o=>o.n).join(' · ')}</span>${D.flow.length?`<span class="sub">${D.flow.join(' → ')}</span>`:''}</span><span class="more">›</span></button>`}
+  h+=`<p class="sm mu" style="margin-top:-4px">⇅ 를 누르면 그 요일의 루틴을 다른 요일과 바꿔요.</p>`;
+  for(const k of DKEYS){const D=R()[k];h+=`<div class="dayr"><button class="day" data-edit="${k}"><span class="dn">${DNAME[k]}</span><span class="ii"><span class="nm">${esc(D.t)}</span><span class="sub">${D.rest?'휴식':orderList(D).map(o=>o.n).join(' · ')}</span>${D.flow.length?`<span class="sub">${D.flow.join(' → ')}</span>`:''}</span><span class="more">›</span></button><button class="ib swap" data-swap="${k}" aria-label="${DNAME[k]}요일 루틴 다른 요일과 바꾸기">⇅</button></div>`}
+  h+=`<button class="btn sm" data-act="orderreset" style="margin-top:6px">요일 배치를 기본으로</button>`;
   h+=`<h2>backup</h2><p class="sm mu">루틴, 체크, 캘린더 사진, 비전 보드를 파일 하나로 저장해요. 사진은 이 기기에만 있으니 가끔 백업해 두세요.</p><div class="row"><button class="btn" data-act="export">백업 파일 저장</button><label class="btn"><input type="file" accept="application/json,.json" data-import hidden>백업 불러오기</label></div>
    <h2>guide</h2>${EDU.map(s=>`<details class="acc"><summary>${s.t}</summary>${s.p.map(p=>`<p>${p}</p>`).join('')}</details>`).join('')}
    <h2>credits</h2><p class="sm mu">운동 일러스트 일부: Everkinetic (everkinetic.com, Greg Priday), CC BY-SA 4.0 — 다크 화면에 맞게 색만 반전. 나머지 그림과 근육 지도는 이 앱의 원본 기술 일러스트예요 (사진 아님).</p>`;
@@ -268,6 +270,8 @@ document.addEventListener('click',async e=>{
     moveAtt(k,nk,t);return}
   if(d.calmove){const [k,nk,t]=d.calmove.split('|');closeDlg();const old=S.att[nk];if(old){await idel(old.k);dropURL(old.k)}moveAtt(k,nk,t);return}
   if(d.edit){$('#sheet').dataset.edit=d.edit;editor(d.edit);return}
+  if(d.swap){const k=d.swap;dlg(`<div class="row"><h3 style="margin:0">${DNAME[k]}요일 · ${esc(R()[k].t)}</h3><span class="sp"></span><button class="x" data-dclose>✕</button></div><p class="mu sm">어느 요일과 바꿀까요? 두 요일의 루틴이 서로 자리를 바꿔요.</p>${DKEYS.filter(x=>x!==k).map(x=>`<button class="pi" data-swapto="${k}|${x}"><span class="dn" style="font:500 20px var(--serif);width:30px;color:var(--sage)">${DNAME[x]}</span><span class="ii"><span class="nm">${esc(R()[x].t)}</span><span class="sub">${esc(R()[x].k)}</span></span></button>`).join('')}`);return}
+  if(d.swapto){const [a1,b1]=d.swapto.split('|');const t=S.routine[a1];S.routine[a1]=S.routine[b1];S.routine[b1]=t;save();closeDlg();render();toast(`${DNAME[a1]} ↔ ${DNAME[b1]} 바꿨어요`);return}
   if(d.reset){dlg(`<h3>${DFULL[d.reset]} 루틴을 기본값으로 되돌릴까요?</h3><p class="mu">이 요일에서 바꾼 운동과 세트가 V3 기본 루틴으로 돌아가요.</p><div class="row"><button class="btn" data-dclose>취소</button><button class="btn pri" data-reset2="${d.reset}">되돌리기</button></div>`);return}
   if(d.reset2){S.routine[d.reset2]=withUids(clone({x:ROUTINE_V3[d.reset2]})).x;save();closeDlg();refreshSheetEditor();toast('기본 루틴으로 되돌렸어요');return}
   if(d.mv){const [k,bi,ii,dir]=d.mv.split('|');const arr=R()[k].blocks[+bi].items;const j=+ii+(+dir);if(j<0||j>=arr.length)return;[arr[+ii],arr[j]]=[arr[j],arr[+ii]];save();refreshSheetEditor();return}
@@ -292,6 +296,8 @@ document.addEventListener('click',async e=>{
   if(a==='motopen'){showMotivation(true);return}
   if(a==='caldel'){const k=b.dataset.k;dlg(`<h3>이 날의 사진을 삭제할까요?</h3><p class="mu">삭제한 사진은 되돌릴 수 없어요.</p><div class="row"><button class="btn" data-dclose>취소</button><button class="btn pri" data-act="caldel2" data-k="${k}">삭제</button></div>`);return}
   if(a==='caldel2'){const k=b.dataset.k;const old=S.att[k];delete S.att[k];save();if(old){await idel(old.k);dropURL(old.k)}closeDlg();closeSheet();render();toast('삭제했어요');return}
+  if(a==='orderreset'){dlg(`<h3>요일 배치를 기본으로 되돌릴까요?</h3><p class="mu">각 요일 안에서 바꾼 운동과 세트는 그대로 두고, 루틴의 요일 위치만 V3 순서(월 엉덩이 → 일 코어)로 돌아가요.</p><div class="row"><button class="btn" data-dclose>취소</button><button class="btn pri" data-act="orderreset2">되돌리기</button></div>`);return}
+  if(a==='orderreset2'){const all=DKEYS.map(k=>S.routine[k]);const out={};for(const k of DKEYS){const ix=all.findIndex(r=>r&&r.t===ROUTINE_V3[k].t);out[k]=ix>=0?all.splice(ix,1,null)[0]:withUids(clone({x:ROUTINE_V3[k]})).x}S.routine=out;save();closeDlg();render();toast('기본 요일 배치로 되돌렸어요');return}
   if(a==='export'){exportBackup();return}
   if(d.motdel!==undefined){const p=S.mot.photos.splice(+d.motdel,1)[0];save();if(p){await idel(p.k);dropURL(p.k)}motEditor();return}
 });
